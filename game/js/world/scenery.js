@@ -21,16 +21,20 @@ class Scenery {
     const mat = new THREE.MeshLambertMaterial({ color: baseColor, side: opts.double ? THREE.DoubleSide : THREE.FrontSide });
     if (!opts.noWind) {
       mat.onBeforeCompile = (sh) => {
-        sh.vertexShader = `
-          uniform float uTime; uniform vec2 uWind; uniform float uGust;
-          attribute vec3 aPhaseScale; // per-instance: phase, stiffness, unused
-          varying float vShade;
-        ` + sh.vertexShader.replace('#include <begin_vertex>', `
+        // per-instance phase attribute is optional: meshes that provide it
+        // define USE_PHASEATTR (see _ensurePhaseDefines); others derive phase
+        // from instance world position only.
+        sh.vertexShader = `\n          uniform float uTime; uniform vec2 uWind; uniform float uGust;\n          #ifdef USE_PHASEATTR\n          attribute vec3 aPhaseScale; // per-instance: phase, stiffness, unused\n          #endif\n          varying float vShade;\n        ` + sh.vertexShader.replace('#include <begin_vertex>', `
           #include <begin_vertex>
           // instance world position for phase variety
           vec4 iw = instanceMatrix * vec4(0.0,0.0,0.0,1.0);
+          #ifdef USE_PHASEATTR
           float ph = aPhaseScale.x + iw.x*0.25 + iw.z*0.18;
           float stiff = aPhaseScale.y;
+          #else
+          float ph = iw.x*0.25 + iw.z*0.18;
+          float stiff = 1.0;
+          #endif
           float bendAmt = transformed.y * stiff * 0.16;
           float sway = sin(uTime*1.7 + ph) * 0.55 + sin(uTime*4.3 + ph*1.7) * 0.25;
           float gust = uGust * (sin(uTime*0.7 + ph*0.3)*0.5+0.5);
@@ -45,10 +49,54 @@ class Scenery {
         Object.assign(sh.uniforms, {
           uTime: this.windUniforms.uTime, uWind: this.windUniforms.uWind, uGust: this.windUniforms.uGust
         });
+        // the wind vertex block REQUIRES per-instance aPhaseScale; only attach
+        // it to meshes that actually provide the attribute (grass/flowers/leaves)
+        mat.userData.needsPhase = true;
       };
       mat.customProgramCacheKey = () => 'windy';
     }
+    (this._windMats ||= []).push(mat);
     return mat;
+  }
+
+  // Three.js caches ONE program per material. The wind shader has two
+  // variants (with / without the per-instance aPhaseScale attribute), so we
+  // give every wind material a dedicated twin carrying the other variant and
+  // re-point meshes accordingly. Called once after all scenery is built.
+  bindPhaseVariants(scene) {
+    for (const mat of this._windMats) {
+      if (!mat.userData.needsPhase) continue;
+      const twin = mat.clone();
+      twin.onBeforeCompile = mat.onBeforeCompile;
+      twin.userData = Object.assign({}, mat.userData, { isTwin: true });
+      mat.userData.variant = '0'; twin.userData.variant = '1';
+      mat.customProgramCacheKey = () => 'windy|0';
+      twin.customProgramCacheKey = () => 'windy|1';
+      mat.userData.twin = twin;
+      scene.add(new THREE.Object3D()); // no-op keeps traverse simple
+      scene.__twins = scene.__twins || [];
+      scene.__twins.push(twin);
+    }
+    scene.traverse(o => {
+      if (!o.isMesh || !o.material || !o.material.userData || !o.material.userData.needsPhase) return;
+      const hasAttr = !!(o.geometry && o.geometry.attributes && o.geometry.attributes.aPhaseScale);
+      const want = hasAttr ? '1' : '0';
+      let m = o.material;
+      if (m.userData.variant !== want) {
+        o.material = want === '1' ? m.userData.twin : (m.userData.originMat || m);
+        // if current is twin but want base: find origin
+        if (want === '0' && m.userData.isTwin) {
+          o.material = m.userData.originMat || null;
+          if (!o.material) { // locate origin by scanning wind mats
+            o.material = this._windMats.find(x => x.userData.twin === m) || m;
+          }
+        }
+      }
+    });
+    // link origin pointers on twins (needed above) — second pass for safety
+    for (const mat of this._windMats) {
+      if (mat.userData.twin) { mat.userData.twin.userData.originMat = mat; }
+    }
   }
 
   _addAttr(instCount) {

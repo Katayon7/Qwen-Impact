@@ -18,8 +18,14 @@ function makeRNG(seed) {
   f.range = (a, b) => a + f() * (b - a);
   f.int = (a, b) => Math.floor(f.range(a, b + 1));
   f.pick = (arr) => arr[Math.floor(f() * arr.length)];
+  f.chance = (p) => f() < p;
   return f;
 }
+
+// ---- global sim clocks ----
+// `hitStop` is declared in fx.js; these are read/written by the main loop.
+// Using window props avoids temporal-dead-zone issues across classic scripts.
+window.SIM = { scale: 1, rawDt: 1 / 60 };
 
 // Classic Perlin noise (seeded permutation)
 class Perlin {

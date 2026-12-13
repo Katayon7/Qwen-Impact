@@ -81,15 +81,25 @@ class Water {
     this.mesh.position.y = 0;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;
+    this.group = new THREE.Group();   // re-centred on camera each frame (XZ follow)
+    this.group.add(this.mesh);
+    this.group.frustumCulled = false;
   }
 
-  update(camera, sky, weather) {
+  addTo(scene) { scene.add(this.group); }
+
+  update(camera, sky, weather, scene) {
+    // keep the finite plane centred under the camera so the horizon always fills
+    this.group.position.set(Math.round(camera.position.x), this.terrain.seaLevel, Math.round(camera.position.z));
     this.uniforms.uCamPos.value.copy(camera.position);
     this.uniforms.uSunDir.value.copy(sky.uniforms.uSunDir.value);
     this.uniforms.uSunCol.value.copy(sky.uniforms.uSunColor.value);
     this.uniforms.uNightMix.value = sky.uniforms.uNightMix.value;
-    this.uniforms.uFogColor.value.copy(scene.fog.color);
-    this.uniforms.uFogDensity.value = scene.fog.density;
+    const fog = scene ? scene.fog : null;
+    if (fog) {
+      this.uniforms.uFogColor.value.copy(fog.color);
+      this.uniforms.uFogDensity.value = fog.density;
+    }
     this.uniforms.uWaveAmp.value = 1 + weather.storm * 1.6;
   }
 }

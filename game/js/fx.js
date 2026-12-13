@@ -124,6 +124,8 @@ class FXSystem {
   constructor(scene, terrain) {
     this.scene = scene; this.terrain = terrain;
     this.time = 0;
+    // expose singleton for classic-script helpers (Post, Weather use bare FX)
+    window.FX = this;
     // shared uniforms consumed by terrain/water/scenery shaders
     this.sharedUniforms = { uTime: { value: 0 } };
     this.windUniforms = {

@@ -104,6 +104,10 @@ class Post {
 
   update(dt, weather, player, nightMix) {
     const U = this.uniforms;
+    // player model: hearts/maxHearts (Player class), tolerate hp/dead aliases
+    const hp = player.hearts !== undefined ? player.hearts : player.hp;
+    const maxHp = player.maxHearts !== undefined ? player.maxHearts : (player.maxHp || 3);
+    const alive = player.state !== 'dead' && !player.dead;
     U.uStorm.value = weather.storm;
     U.uWind.value.copy(FX.windUniforms.uWind.value);
     U.uSunDir.value.copy(this.sky.uniforms.uSunDir.value);
@@ -114,7 +118,7 @@ class Post {
     U.uFlash.value = this.flash > 0.6 ? this.flash : this.flash * (Math.sin(this.flash * 40) > 0 ? 1 : 0.2);
     this.vignette = Math.max(0, this.vignette - dt * 2.2);
     U.uVignette.value = this.vignette;
-    const targetLow = player.hp <= 2 && !player.dead ? 0.5 + Math.sin(performance.now() * 0.004) * 0.15 : 0;
+    const targetLow = (alive && hp <= Math.max(1, maxHp * 0.34)) ? 0.5 + Math.sin(performance.now() * 0.004) * 0.15 : 0;
     this.lowHp = MATH.damp(this.lowHp, targetLow, 3, dt);
     U.uLowHp.value = this.lowHp;
     U.uNight.value = nightMix;
