@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emberhollow — a wind-worn isle</title>
+  <link rel="stylesheet" href="js/ui/ui.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Vendored library (no build step, no CDN at runtime) -->
+  <script src="vendor/three.min.js"></script>
+
+  <!-- Engine & world (classic scripts; load order = dependency order) -->
+  <script src="js/core.js"></script>
+  <script src="js/palette.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/post.js"></script>
+
+  <script src="js/world/terrain.js"></script>
+  <script src="js/world/sky.js"></script>
+  <script src="js/world/weather.js"></script>
+  <script src="js/world/water.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/world/scenery.js"></script>
+  <script src="js/world/pois.js"></script>
+
+  <script src="js/entities/rig.js"></script>
+  <script src="js/entities/anim.js"></script>
+  <script src="js/entities/player.js"></script>
+  <script src="js/entities/enemies.js"></script>
+  <script src="js/entities/horse.js"></script>
+
+  <script src="js/fx/fx2.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ui/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
