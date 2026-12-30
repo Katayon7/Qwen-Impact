@@ -27,28 +27,32 @@
   const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 900);
 
   // ---------- core singletons ----------
-  const rng = new RNG(SEED);
+  const SEED = 20261230;
+  const rng = makeRNG(SEED);
   const emitter = new Emitter();
   window.emitterGlobal = emitter; // entities/horse/weather use this bridge
 
-  const terrain = new Terrain(scene, rng);
+  const terrain = new Terrain(SEED);
   const fx = new FXSystem(scene, terrain);
+  const terrainMesh = terrain.buildMesh();
+  scene.add(terrainMesh);
   const scenery = new Scenery(scene, terrain, rng);
   const pois = new POIs(scene, terrain, rng, emitter);
   const water = new Water(terrain);
-  scene.add(water.group || water.mesh || water); // Water builds its own object
-  const sky = new Sky(scene, renderer);
+  water.addTo(scene);
+  const sky = new Sky(scene);
   const weather = new Weather(scene, rng);
   terrain.weather = weather;
-  const post = new Post(renderer, scene, camera);
 
   const input = new Input(canvas);
   const cameraRig = new CameraRig(camera, terrain, input, fx);
+  const post = new Post(renderer, scene, camera);
+  post.syncWorldUniforms(sky, water, scenery);
 
   // ---------- player & entities ----------
   const start = new THREE.Vector3(-40, 0, 95);
   start.y = Math.max(terrain.height(start.x, start.z), terrain.seaLevel) + 0.2;
-  const player = new Player(scene, terrain, input, cameraRig, emitter, start);
+  const player = new Player(scene, terrain, cameraRig, input, emitter, fx);
   window.WORLD = { colliders: scenery.colliders.concat(pois.colliders), enemies: [], lastShrinePos: start.clone(), pois };
 
   const horse = new Horse(scene, terrain, new THREE.Vector3(-18, 0, 30), rng);
