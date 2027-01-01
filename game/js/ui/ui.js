@@ -155,7 +155,7 @@ class GameUI {
 
   _drawMap(player, pois, enemies, horse) {
     const ctx = this.mapCtx, N = 256, R = 64; // show ~R*2 world units around player... zoom out: whole island scale
-    const span = this.game.terrain.size;
+    const span = (this.game.world && this.game.world.terrain.size) || 480;
     ctx.clearRect(0, 0, N, N);
     ctx.save();
     // circular clip
@@ -215,7 +215,7 @@ class GameUI {
     // clock
     const hh = Math.floor(t * 24) % 24, mm = Math.floor(((t * 24) % 1) * 60);
     this.el.clockText.textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
-    const ws = game.weather.state;
+    const ws = (game.weather && game.weather.label) || (game.weather && typeof game.weather.storm === "number" ? (game.weather.storm > 0.6 ? "Storm" : game.weather.storm > 0.25 ? "Overcast" : "Clear") : "Clear");
     this.el.weatherText.textContent = ws;
 
     // disturbance pips

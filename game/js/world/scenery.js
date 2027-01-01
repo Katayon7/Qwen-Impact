@@ -42,7 +42,7 @@ class Scenery {
           transformed.x += (wdir.x*(sway*0.35 + gust*1.4)) * bendAmt;
           transformed.z += (wdir.y*(sway*0.35 + gust*1.4)) * bendAmt;
           vShade = 0.9 + 0.1*cos(sway);
-        `).replace('#include <common>', '#include <common>\nvarying float vShade;');
+        `); // NOTE: do NOT also inject into <common> — that block precedes begin_vertex, so the declaration above already covers it (double-declaring broke compilation).
         sh.fragmentShader = 'varying float vShade;' + sh.fragmentShader.replace(
           '#include <dithering_fragment>',
           '#include <dithering_fragment>\n gl_FragColor.rgb *= vShade;');
@@ -117,6 +117,16 @@ class Scenery {
     return merged;
   }
   _manualMerge(geos) {
+    // three r160+ primitive geometries are non-indexed — normalize by giving
+    // each geometry an explicit sequential index before merging.
+    geos = geos.map(g => {
+      if (g.index) return g;
+      const h = g.clone();
+      const c = h.attributes.position.count, a = new Uint32Array(c);
+      for (let i = 0; i < c; i++) a[i] = i;
+      h.setIndex(new THREE.BufferAttribute(a, 1));
+      return h;
+    });
     let vCount = 0, iCount = 0;
     geos.forEach(g => { vCount += g.attributes.position.count; iCount += g.index ? g.index.count : 0; });
     const pos = new Float32Array(vCount * 3), nor = new Float32Array(vCount * 3), uv = new Float32Array(vCount * 2);
@@ -124,7 +134,7 @@ class Scenery {
     let vo = 0, io = 0;
     geos.forEach(g => {
       const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
-      pos.set(p.array, vo * 3); nor.set(n.array, vo * 3); uv.set(u.array, vo * 2);
+      pos.set(p.array, vo * 3); if (n) nor.set(n.array, vo * 3); if (u) uv.set(u.array, vo * 2);
       const ix = g.index;
       for (let i = 0; i < ix.count; i++) idx[io + i] = ix.getX(i) + vo;
       io += ix.count; vo += p.count;

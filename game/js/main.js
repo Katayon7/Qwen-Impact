@@ -77,6 +77,7 @@
   // GAME OBJECT — state container read by UI each frame
   // ============================================================
   const game = {
+    cameraRig, weather,
     player, horse, world: { pois, enemies: WORLD.enemies, scenery, terrain },
     disturbance: 0, distK: 0,
     time: 0.28, dayLen: 300, paused: false, started: false, deadT: 0,

@@ -69,20 +69,21 @@ class Sky {
     scene.fog = new THREE.FogExp2(PAL.bank.dayHorizon, 0.0022);
   }
 
-  // t in [0,1) day fraction. Director passes weather too.
-  update(t, dt, focusPos, weather) {
+  // Signature matches main.js call: sky.update(dt, game.time, weather, player.pos, renderer)
+  update(dt, t, weather, focusPos, renderer) {
     const C = PAL.col;
+    const mk = (a, b, f) => new THREE.Color(a).lerp(new THREE.Color(b), f);
     // keyframes: dawn .22, day .35-.65, dusk .78, night else
     const seg = (a, b) => MATH.smoothstep(a, b, t);
     let horizon, zenith, sunCol, sunI, hemiSky, hemiG, ambI, stars, sunAngle;
     // blend helper across 4 phases
     const phases = [
-      { at: 0.00, hz: C.nightHorizon, zn: C.nightZenith, sun: C.mix(C.nightHorizon, C.dawnHorizon, 0.2), si: 0.05, hs: C.nightZenith, hg: 0x141a2c, ai: 0.30, st: 1 },
-      { at: 0.22, hz: C.dawnHorizon, zn: C.dawnZenith, sun: C.mix(C.dawnHorizon, 0xffd9a8, 0.4), si: 0.85, hs: C.dawnZenith, hg: 0x4a4436, ai: 0.28, st: 0.15 },
-      { at: 0.35, hz: C.dayHorizon, zn: C.dayZenith, sun: C.mix(0xfff2dc, 0xffffff, 0.3), si: 1.35, hs: C.dayZenith, hg: 0x3f4a32, ai: 0.22, st: 0 },
-      { at: 0.65, hz: C.dayHorizon, zn: C.dayZenith, sun: C.mix(0xfff2dc, 0xffe6b8, 0.4), si: 1.25, hs: C.dayZenith, hg: 0x3f4a32, ai: 0.22, st: 0 },
+      { at: 0.00, hz: C.nightHorizon, zn: C.nightZenith, sun: mk(C.nightHorizon, C.dawnHorizon, 0.2), si: 0.05, hs: C.nightZenith, hg: 0x141a2c, ai: 0.30, st: 1 },
+      { at: 0.22, hz: C.dawnHorizon, zn: C.dawnZenith, sun: mk(C.dawnHorizon, 0xffd9a8, 0.4), si: 0.85, hs: C.dawnZenith, hg: 0x4a4436, ai: 0.28, st: 0.15 },
+      { at: 0.35, hz: C.dayHorizon, zn: C.dayZenith, sun: mk(0xfff2dc, 0xffffff, 0.3), si: 1.35, hs: C.dayZenith, hg: 0x3f4a32, ai: 0.22, st: 0 },
+      { at: 0.65, hz: C.dayHorizon, zn: C.dayZenith, sun: mk(0xfff2dc, 0xffe6b8, 0.4), si: 1.25, hs: C.dayZenith, hg: 0x3f4a32, ai: 0.22, st: 0 },
       { at: 0.78, hz: C.duskHorizon, zn: C.duskZenith, sun: C.duskHorizon, si: 0.75, hs: C.duskZenith, hg: 0x4a3a30, ai: 0.26, st: 0.1 },
-      { at: 0.92, hz: C.nightHorizon, zn: C.nightZenith, sun: C.mix(C.nightHorizon, C.dawnHorizon, 0.2), si: 0.05, hs: C.nightZenith, hg: 0x141a2c, ai: 0.30, st: 1 },
+      { at: 0.92, hz: C.nightHorizon, zn: C.nightZenith, sun: mk(C.nightHorizon, C.dawnHorizon, 0.2), si: 0.05, hs: C.nightZenith, hg: 0x141a2c, ai: 0.30, st: 1 },
     ];
     let i = 0; while (i < phases.length - 1 && !(t >= phases[i].at && t <= phases[i + 1].at)) i++;
     const a = phases[i], b = phases[Math.min(i + 1, phases.length - 1)];
